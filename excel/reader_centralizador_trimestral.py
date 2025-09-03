@@ -36,14 +36,8 @@ class ReaderCentralizadorTrimestral(ExcelCentralizador):
     def get_students(self):
         return self.students
 
-    def is_validate_data(self, ser, saber, hacer, decidir, ae, col_promedio):
-        if isinstance(ser, (int, float)) and isinstance(saber, (
-            int, float)) and isinstance(hacer, (int, float)) and \
-            isinstance(decidir, (int, float)) and isinstance(ae, (
-            int, float)) and isinstance(col_promedio,
-                                        (int, float)):
-            return True
-        return False
+    def is_validate_data(self, *args):
+        return all(isinstance(arg, (int, float)) for arg in args)
 
     def load_students_valid(self):
         self.students = []
