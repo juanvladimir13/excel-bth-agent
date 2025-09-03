@@ -42,15 +42,19 @@ class ReaderCentralizadorTrimestral(ExcelCentralizador):
     def load_students_valid(self):
         self.students = []
         row_index = self.row_start
-        registro = self.ws.cell(row_index, self.col_registro).value
-        ser = self.ws.cell(row_index, self.col_ser).value
-        saber = self.ws.cell(row_index, self.col_saber).value
-        hacer = self.ws.cell(row_index, self.col_hacer).value
-        decidir = self.ws.cell(row_index, self.col_decidir).value
-        ae = self.ws.cell(row_index, self.col_ae).value
-        promedio = self.ws.cell(row_index, self.col_promedio).value
 
-        while registro is not None:
+        while True:
+            registro = self.ws.cell(row_index, self.col_registro).value
+            if registro is None or registro == '':
+                break
+
+            ser = self.ws.cell(row_index, self.col_ser).value
+            saber = self.ws.cell(row_index, self.col_saber).value
+            hacer = self.ws.cell(row_index, self.col_hacer).value
+            decidir = self.ws.cell(row_index, self.col_decidir).value
+            ae = self.ws.cell(row_index, self.col_ae).value
+            promedio = self.ws.cell(row_index, self.col_promedio).value
+
             if self.is_validate_data(ser, saber, hacer, decidir, ae, promedio):
                 round_ser = math.floor(ser + 0.5)
                 round_saber = math.floor(saber + 0.5)
@@ -68,23 +72,12 @@ class ReaderCentralizadorTrimestral(ExcelCentralizador):
                         'promedio': round_promedio
                     }
                 )
-
             row_index += 1
-            registro = self.ws.cell(row_index, self.col_registro).value
-            ser = self.ws.cell(row_index, self.col_ser).value
-            saber = self.ws.cell(row_index, self.col_saber).value
-            hacer = self.ws.cell(row_index, self.col_hacer).value
-            decidir = self.ws.cell(row_index, self.col_decidir).value
-            ae = self.ws.cell(row_index, self.col_ae).value
-            promedio = self.ws.cell(row_index, self.col_promedio).value
 
     def load_materia_docente(self):
-
         cell_value = self.ws.cell(self.row_materia, self.col_materia).value
-        if cell_value is None or cell_value == '':
-            return 0
-        match = re.search(r'\d+', cell_value)
-        if match:
-            return int(match.group())
-        else:
-            return 0
+        if cell_value:
+            match = re.search(r'^\d+', str(cell_value).strip())
+            if match:
+                return int(match.group())
+        return 0
