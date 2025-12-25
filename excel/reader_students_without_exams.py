@@ -1,68 +1,54 @@
 # -*- coding: utf-8 -*-
+import configparser
 import csv
 
 from openpyxl import load_workbook
 
-from .excel_examen import ExcelExamen
+from .excel import Excel
 
 
-class ReaderStudentWithoutExam(ExcelExamen):
-    def __init__(self, filename):
+class ReaderStudentWithoutExam(Excel):
+    def __init__(self, filename: str):
         super().__init__(filename)
-        self.row_start_saber = 0
-        self.col_start_saber = 0
-        self.row_start_hacer = 0
-        self.col_start_hacer = 0
-        self.row_start_student = 0
-        self.col_start_student = 0
+
+        config = configparser.ConfigParser()
+        config.read('./config/puntaje.ini')
+
+        self.row_saber = config.getint('puntaje', 'row_saber')
+        self.col_saber = config.getint('puntaje', 'col_saber')
+        self.row_hacer = config.getint('puntaje', 'row_hacer')
+        self.col_hacer = config.getint('puntaje', 'col_hacer')
+        self.row_student = config.getint('puntaje', 'row_student')
+        self.col_student = config.getint('puntaje', 'col_student')
 
         self.themes_saber = []
         self.themes_hacer = []
         self.students = []
 
-    def set_saber_row(self, row_start, col_start):
-        self.row_start_saber = row_start
-        self.col_start_saber = col_start
-
-    def set_hacer_row(self, row_start, col_start):
-        self.row_start_hacer = row_start
-        self.col_start_hacer = col_start
-
-    def set_student_row(self, row_start, col_start):
-        self.row_start_student = row_start
-        self.col_start_student = col_start
-
-    def set_workbooks_sheet(self, index):
-        self.ws = self.wb[self.sheets[index]]
-
-    def workbooks_sheet_size(self):
-        return len(self.sheets)
-
     def load_themes_saber(self):
-        colIncrement = self.col_start_saber
-        while (self.ws.cell(self.row_start_saber,
+        colIncrement = self.col_saber
+        while (self.ws.cell(self.row_saber,
                             colIncrement).value is not None):
             self.themes_saber.append(
-                self.ws.cell(self.row_start_saber, colIncrement).value)
+                self.ws.cell(self.row_saber, colIncrement).value)
             colIncrement = colIncrement + 1
 
     def load_students(self):
-        rowIncrement = self.row_start_student
+        rowIncrement = self.row_student
         while (self.ws.cell(rowIncrement,
-                            self.col_start_student).value is not None):
+                            self.col_student).value is not None):
             self.students.append(
-                self.ws.cell(rowIncrement, self.col_start_student).value)
+                self.ws.cell(rowIncrement, self.col_student).value)
             rowIncrement = rowIncrement + 1
 
-    def read_note_theme(self, colTheme, themeName):
-        #
+    def read_note_theme(self, col_theme: int, theme_name: str):
         students = []
-        rowIncrement = self.row_start_student
-        while (self.ws.cell(rowIncrement, colTheme).value is not None):
-            value = self.ws.cell(rowIncrement, colTheme).value
+        rowIncrement = self.row_student
+        while (self.ws.cell(rowIncrement, col_theme).value is not None):
+            value = self.ws.cell(rowIncrement, col_theme).value
             if value < 26:
                 student_fullname = self.students[
-                    rowIncrement - self.row_start_student]
+                    rowIncrement - self.row_student]
                 status = 'Sin nota' if value == 1 else 'Baja nota'
                 students.append({
                     'estudiante': student_fullname,
@@ -71,7 +57,7 @@ class ReaderStudentWithoutExam(ExcelExamen):
             rowIncrement = rowIncrement + 1
 
         fieldnames = ['estudiante', 'estado']
-        with open('./data/' + themeName + '.csv', mode='w', newline='',
+        with open('./data/' + theme_name + '.csv', mode='w', newline='',
                   encoding='utf-8') as csvfile:
             csvwriter = csv.DictWriter(csvfile, fieldnames=fieldnames)
             csvwriter.writeheader()
@@ -82,12 +68,12 @@ class ReaderStudentWithoutExam(ExcelExamen):
         self.load_themes_saber()
         self.load_students()
         i = 0
-        columnTheme = self.col_start_saber
+        columnTheme = self.col_saber
         while i < len(self.themes_saber):
             self.read_note_theme(columnTheme + i, self.themes_saber[i])
             i = i + 1
 
-    def write_rows(self, filename, rows):
+    def write_rows(self, filename: str, rows):
         self.wb = load_workbook(filename='template')
         self.wb.encoding = 'utf-8'
         self.ws = self.wb['Hoja1']
@@ -104,3 +90,9 @@ class ReaderStudentWithoutExam(ExcelExamen):
             self.ws.cell(row=row_index, column=9, value=row[7])
             row_index = row_index + 1
         self.wb.save(filename=filename)
+
+
+def generar_student_void_test(sheet_index: int = 3):
+    reader = ReaderStudentWithoutExam('./data/registro-pedagogico-6D.xlsm')
+    reader.set_workbooks_sheet(sheet_index)
+    reader.get_students_void()
